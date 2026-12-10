@@ -1,5 +1,14 @@
 # CleanHTML Project Context
 
+## Central Profile And Tolaria Connection
+
+Follow the [central connection procedure](/Users/gbird/Dropbox/github/codex-common-core/docs/tolaria-agent-connection.md) and [vault registry](/Users/gbird/Dropbox/github/codex-common-core/docs/vault-registry.md) for the task-relevant KB routes. This contract applies before any Tolaria fallback described elsewhere in this file.
+
+- Discover deferred tools in the complete callable-tool registry using `tolaria` or `mcp__tolaria__`; initially hidden tools are not unavailable. Codex needs no shell warm-up.
+- Call `mcp__tolaria__list_vaults`, verify required vaults, then `mcp__tolaria__get_vault_context` with explicit vaultPath values. Use focused `search_notes` and `get_note` calls rather than broad ingestion.
+- Only after genuine native discovery/call or required-vault failure, use registered filesystem sources and state the exact failed step and fallback. Empty search results or missing shell adapters do not establish native MCP failure. Continue where fallback is sufficient; preserve any stricter project-specific safety holds.
+- The central profile governs collaboration defaults. This project’s specific current documentation governs its implementation, configuration, constraints and verification; surface material contradictions.
+
 ## One-Line Thread Bootstrap
 
 If Greg starts a new thread with:
