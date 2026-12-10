@@ -9,8 +9,9 @@ are documented in `settings-reference.md`.
 ## Content preservation
 
 1. Run normal on `<div></div><span></span><i class="icon"></i>`.
-   All three survive with `&nbsp;`. Repeat cleanup: no additional padding.
-   Existing attributed NBSP placeholders and named anchors also survive.
+   All three survive with `&#8203;`; the bare div gets a child span with aria-hidden and
+   zero font-size/line-height; the parent remains available for author content. Repeat cleanup: no duplicate guards/styles.
+   Ambiguous existing NBSP blanks and named anchors survive.
 2. Remove `data-mce-style`, `data-mce-src` and other `data-mce-*` attributes;
    retain ordinary `style`, `src`, `alt`, other data attributes and inner HTML.
    Add an attribute wildcard to the settings rule and confirm its exact scope.
@@ -76,24 +77,47 @@ Repeat both structural cleanup and the HTMLPrettify path to check stability.
   div/span/i placeholders, headings, images, links and formatted cell content
   survive, then clean the returned HTML to remove regenerated editor attributes.
 
-## Verification record — 2026-09-30
+## Guard regression checks — 2026-10-01
 
-The shared PyBuild gate passes 15 test methods, including 69 shared fixtures,
-all four working-testbed repeated-run checks, adapter/configuration checks and
-all four declared syntax targets. Two suites pass with no skips or informational
-suites.
+Use pristine examples from the shared fixtures on scratch copies. In normal,
+no prettify, then normal with formatting:
 
-Before the later paragraph/comment and grouping updates, native Sublime execution passed 66 checks: 60 shared fixtures using the actual
-command and repeated execution, invalid-settings buffer preservation, all four
-testbed modes, and table cleanup followed by HTMLPrettify. The formatting check
-confirms plain header H3, formatted header/cell HTML, NBSP and PRE indentation.
+1. Run the Font Awesome stack example with circle/question layers. Both i tags
+   survive with one ZWSP each, no NBSP; the parent receives no extra guard.
+2. Run an inline status icon followed by prose. Its guard has zero width and
+   authored NBSP between words survives. Check the rendered baseline/alignment.
+3. Run a carousel-control-prev-icon span and an empty flex-grow-1 span.
+   Both survive with a zero-width guard. Confirm carousel interaction and
+   accessible control text still work in the target Bootstrap/theme version.
+4. Run an empty `div.spacer` with id/data attrs, height, color and existing
+   font-size/line-height. Keep all parent styles and ARIA; put zeros and aria-hidden only on the child
+   guard. Insert meaningful text after cleaning and verify it remains visible.
+   Check the rendered spacer height; malformed CSS needs manual review.
+5. Run blank td/th, blank paragraphs, unknown component blanks and prose NBSP.
+   Preserve deliberate visible blanks. Never globally replace NBSP.
+6. Repeat with numeric/named ZWSP entities and actual U+200B input. Output uses
+   `&#8203;` (raw-text excluded contexts retain their original text semantics).
+   Running twice must not duplicate guards/styles/attributes.
+7. Check aria-label/labelledby/role/title and explicit aria-hidden=false cases.
+   Do not hide labeled icons or native controls. Editable/pre/code contexts
+   must not acquire new guard content. Nonempty icon text stays intact.
+8. Paste/save/reopen through Moodle TinyMCE. Inspect both editor and learner
+   DOM; confirm guards persist, icons have no second width-bearing character,
+   stacked layers align, carousel controls work, and decorative accessibility
+   remains appropriate. Record Moodle/editor/theme/font/Bootstrap versions.
 
-Keyboard/menu entry points, undo behavior and a Moodle TinyMCE save/reopen
-roundtrip remain manual checks. No saved audio-setting change was made.
+## Verification record — 2026-10-01
 
-Grouped settings verification confirms expansion matches the previous effective
-rule order and values. Tests cover shared defaults, selector/object/pair entries,
-optional pair options, invalid groups and duplicate IDs. Native inspection
-confirmed Sublime alphabetizes object keys, so group and entry order are explicit
-arrays. A native rerun of the latest grouping remains pending after active
-editor interaction interrupted the automation.
+PyBuild passes 18 test methods, including 91 shared fixtures, settings validation,
+exact guard/style idempotence and all four syntax targets. No suites are skipped.
+Native Sublime passes 97 checks: all 91 fixtures through the actual command with
+repeat execution, malformed-settings atomicity, scratch-testbed repeat checks in
+all four modes, and table cleanup followed by HTMLPrettify. The formatting check
+preserves ZWSP, spacer properties, authored NBSP, table inner HTML and PRE text.
+
+The earlier pending native grouping check is now covered. This does not certify
+Moodle TinyMCE save/reopen, rendered icon widths/stack alignment, live carousel
+interaction, assistive-technology output, every keyboard/menu entry or Undo.
+No mutable testbed or saved audio setting was changed.
+
+See [tinymce-preservation.md](tinymce-preservation.md) for the 2026-12-10 targeted checks and remaining boundaries.

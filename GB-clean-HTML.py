@@ -9,6 +9,8 @@ import sublime
 import sublime_plugin
 import soupsieve
 from bs4 import BeautifulSoup, Comment, Doctype, NavigableString
+from bs4.dammit import EntitySubstitution
+from bs4.formatter import HTMLFormatter
 
 
 class ConfigurationError(ValueError):
@@ -34,7 +36,7 @@ RULE_FIELDS = {
     "unwrap": ({"selector"}, {"bare", "only_child", "children_selector"}),
     "unwrap_nested": ({"selector", "children_selector"}, set()),
     "remove_trailing": ({"selector", "children_selector"}, set()),
-    "attributes": ({"selector"}, {"remove", "remove_empty", "remove_matching", "set", "flags"}),
+    "attributes": ({"selector"}, {"remove", "remove_empty", "remove_matching", "set", "restore", "flags"}),
     "classes": ({"selector"}, {"remove", "replace", "add"}),
     "styles": ({"selector", "remove"}, set()),
     "query": ({"selector", "attribute", "remove_patterns"}, {"flags"}),
@@ -199,8 +201,27 @@ def prepare_config(config):
         selector(value, "text_exclude_selectors")
     empty = config["empty_elements"]
     require(isinstance(empty, dict) and set(empty) == {
-        "protect_selectors", "remove_selectors", "preserve_nbsp_in_attributed_tags", "preserve_attributes", "padding"
-    }, "empty_elements requires protect_selectors, remove_selectors, preserve_nbsp_in_attributed_tags, preserve_attributes, padding")
+        "protect_selectors", "remove_selectors", "preserve_nbsp_in_attributed_tags", "preserve_attributes", "padding",
+        "guard_characters", "preserve_existing_guards", "guards"
+    }, "empty_elements requires protection/removal selectors, preservation fields, padding, guard_characters, preserve_existing_guards and guards")
+    for key in ("guard_characters", "preserve_existing_guards"):
+        require(isinstance(empty[key], list) and all(isinstance(x, str) and len(x) == 1 for x in empty[key]),
+                "empty_elements." + key + " must list individual guard characters")
+    require(set(empty["preserve_existing_guards"]) <= set(empty["guard_characters"]),
+            "preserve_existing_guards must be recognized guard_characters")
+    require(empty["padding"] in empty["guard_characters"], "padding must be a recognized guard character")
+    require(isinstance(empty["guards"], list), "empty_elements.guards must be a list")
+    for index, guard in enumerate(empty["guards"]):
+        path = "empty_elements.guards[{}]".format(index)
+        require(isinstance(guard, dict) and {"selector", "padding"} <= set(guard)
+                and set(guard) <= {"selector", "padding", "styles", "decorative", "child"}, path + " has invalid fields")
+        selector(guard["selector"], path + ".selector")
+        require(guard["padding"] in empty["guard_characters"], path + ".padding must be recognized")
+        require(type(guard.get("child", False)) is bool, path + ".child must be boolean")
+        require(type(guard.get("decorative", False)) is bool, path + ".decorative must be boolean")
+        require(isinstance(guard.get("styles", {}), dict) and all(
+            isinstance(k, str) and bool(k.strip()) and isinstance(v, str) and bool(v.strip())
+            for k, v in guard.get("styles", {}).items()), path + ".styles must map properties to values")
     for key in ("protect_selectors", "remove_selectors", "preserve_attributes"):
         string_list(empty[key], "empty_elements." + key)
     for key in ("protect_selectors", "remove_selectors"):
@@ -248,7 +269,7 @@ def prepare_config(config):
             for key in ("remove", "remove_empty", "add"):
                 if key in rule:
                     string_list(rule[key], path + "." + key)
-            for key in ("set", "replace", "remove_matching"):
+            for key in ("set", "replace", "remove_matching", "restore"):
                 if key in rule:
                     require(isinstance(rule[key], dict), path + "." + key + " must be an object")
                     for name, value in rule[key].items():
@@ -331,9 +352,23 @@ def is_excluded(tag, config):
     return False
 
 
-def is_empty(tag):
-    """Return whether an element has neither child elements nor non-whitespace text."""
-    return not tag.find(True) and not tag.get_text(strip=True)
+def is_empty(tag, config):
+    """Recognize guard-only content without stripping characters from authored text.
+
+    NBSP and ZWSP representations have already been decoded by BeautifulSoup.
+    Guard-only nodes can be repaired, but remain protected by preserve_empty.
+    Real child elements or any other text prevent empty-element normalization.
+    """
+    text = tag.get_text()
+    for character in config["empty_elements"]["guard_characters"]:
+        text = text.replace(character, "")
+    return not tag.find(True) and not text.strip()
+
+
+def empty_guard(tag, config):
+    """Choose the first matching context guard; None means use the safe fallback."""
+    return next((guard for guard in config["empty_elements"]["guards"]
+                 if soupsieve.match(guard["selector"], tag)), None)
 
 
 def preserve_empty(tag, config):
@@ -341,13 +376,25 @@ def preserve_empty(tag, config):
 
     Protection can come from its selector, a meaningful attribute, or an
     existing attributed padding placeholder. Nonempty elements return false."""
-    if not is_empty(tag):
+    if not is_empty(tag, config):
+        guard = empty_guard(tag, config)
+        children = list(tag.find_all(True, recursive=False))
+        # Retain a layout wrapper padded with our narrowly scoped child even
+        # when the later bare-div unwrap rule sees it. Do not mark the parent.
+        if guard and guard.get("child", False) and len(children) == 1:
+            child = children[0]
+            return (child.name == "span" and is_empty(child, config)
+                    and child.get_text() == guard["padding"]
+                    and child.get("aria-hidden") == "true"
+                    and not tag.get_text().replace(guard["padding"], "").strip())
         return False
     policy = config["empty_elements"]
-    return (matches_any(tag, policy["protect_selectors"])
+    return (empty_guard(tag, config) is not None
+            or matches_any(tag, policy["protect_selectors"])
+            or any(character in tag.get_text() for character in policy["preserve_existing_guards"])
             or any(name_match(name, pattern) for name in tag.attrs for pattern in policy["preserve_attributes"])
             or (policy["preserve_nbsp_in_attributed_tags"] and bool(tag.attrs)
-                and policy["padding"] in tag.get_text()))
+                and "\u00a0" in tag.get_text()))
 
 
 def element_children(tag):
@@ -365,7 +412,7 @@ def only_tag_children(tag, value):
         for child in tag.children)
 
 
-def split_css(value, delimiter):
+def split_css(value, delimiter, validate=False):
     """Split CSS on a delimiter outside quotes, comments and brackets.
 
     Preserve the original fragments so unfamiliar CSS is retained verbatim.
@@ -398,6 +445,8 @@ def split_css(value, delimiter):
             parts.append(value[start:index])
             start = index + 1
         index += 1
+    if validate and (depth or quote or escaped or comment):
+        return None  # Do not append declarations into malformed CSS content.
     parts.append(value[start:])
     return parts
 
@@ -529,6 +578,12 @@ def apply_rule(soup, rule, config):
                 else:
                     break
         elif action == "attributes":
+            # A saved editor value takes precedence over the live DOM value,
+            # matching TinyMCE's serializer (not a general data-mce rename).
+            for saved, author in rule.get("restore", {}).items():
+                if saved in tag.attrs and tag.get(author) != tag[saved]:
+                    tag[author] = tag[saved]
+                    changes += 1
             for name in list(tag.attrs):
                 value = tag.attrs[name]
                 text = " ".join(value) if isinstance(value, list) else str(value)
@@ -668,6 +723,70 @@ def flatten_table(soup, table, rule):
     return changes + 1
 
 
+def merge_guard_styles(tag, styles):
+    """Set guard declarations while retaining unrelated CSS and its spelling.
+
+    Use the existing delimiter scanner so quoted URLs/functions survive.
+    Preserve !important on conflicting declarations; it must not defeat the
+    zero-height guard. Existing duplicate properties are updated in place,
+    not multiplied on each pass. Malformed comments are preserved unchanged.
+    """
+    if not styles:
+        return 0
+    old = tag.get("style", "")
+    if not isinstance(old, str):
+        return 0
+    pending = {key.strip().casefold(): value for key, value in styles.items()}
+    pieces = split_css(old, ";", validate=True)
+    if pieces is None:
+        return 0
+    changed = False
+    for index, declaration in enumerate(pieces):
+        pair = split_css(declaration, ":")
+        if len(pair) < 2:
+            continue
+        property_text = pair[0]
+        # Comments can precede a property. Ignore them only for identifying
+        # the property; keep the original prefix when replacing its value.
+        name = property_text
+        while "/*" in name:
+            start = name.index("/*")
+            end = name.find("*/", start + 2)
+            if end < 0:
+                return 0
+            name = name[:start] + name[end + 2:]
+        name = name.strip().casefold()
+        if name not in pending:
+            continue
+        value = ":".join(pair[1:]).strip()
+        important = value.casefold().endswith("!important")
+        wanted = pending[name] + (" !important" if important else "")
+        if value != wanted:
+            pieces[index] = property_text + ": " + wanted
+            changed = True
+    for name, value in pending.items():
+        # Find properties using the same comment-aware identification above.
+        found = False
+        for declaration in pieces:
+            prop = split_css(declaration, ":")[0]
+            while "/*" in prop:
+                start = prop.index("/*")
+                end = prop.find("*/", start + 2)
+                if end < 0:
+                    return 0
+                prop = prop[:start] + prop[end + 2:]
+            if prop.strip().casefold() == name:
+                found = True
+                break
+        if not found:
+            pieces.append((" " if any(part.strip() for part in pieces) else "") + name + ": " + value)
+            changed = True
+    if not changed:
+        return 0
+    tag["style"] = ";".join(part for part in pieces if part.strip()).strip() + ";"
+    return 1
+
+
 def finalize_empty_elements(soup, config):
     """Pad protected empty elements and remove configured disposable empty tags.
 
@@ -677,12 +796,44 @@ def finalize_empty_elements(soup, config):
     changes = 0
     policy = config["empty_elements"]
     for tag in reversed(list(soup.find_all(True))):
-        if tag.parent is None or is_excluded(tag, config) or tag.is_empty_element or not is_empty(tag):
+        if tag.parent is None or is_excluded(tag, config) or tag.is_empty_element or not is_empty(tag, config):
             continue
         if preserve_empty(tag, config):
-            if policy["padding"] not in tag.get_text():
-                tag.append(policy["padding"])
+            guard = empty_guard(tag, config)
+            padding = guard["padding"] if guard else policy["padding"]
+            if guard and guard.get("child", False):
+                # Suppress only the filler. The layout parent may receive real
+                # author content later and must keep inherited type and ARIA.
+                child = soup.new_tag("span")
+                child.append(NavigableString(padding))
+                merge_guard_styles(child, guard.get("styles", {}))
+                if guard.get("decorative", False):
+                    child["aria-hidden"] = "true"
+                for node in list(tag.contents):
+                    if isinstance(node, NavigableString) and not isinstance(node, (Comment, Doctype)):
+                        node.extract()
+                tag.append(child)
                 changes += 1
+                continue
+            existing = tag.get_text()
+            # An explicit context can repair old managed NBSP guards. Without
+            # that evidence, preserve the author's existing visible blank.
+            if guard or not any(c in existing for c in policy["guard_characters"]):
+                if existing != padding:
+                    for child in list(tag.contents):
+                        if isinstance(child, NavigableString) and not isinstance(child, (Comment, Doctype)):
+                            child.extract()
+                    tag.append(NavigableString(padding))
+                    changes += 1
+            if guard:
+                changes += merge_guard_styles(tag, guard.get("styles", {}))
+                # Explicit labels, roles and editable/control semantics must
+                # not be hidden merely because they currently lack text.
+                if guard.get("decorative", False) and tag.name in ("i", "span", "div") and not any(name in tag.attrs for name in (
+                        "aria-hidden", "aria-label", "aria-labelledby", "aria-describedby",
+                        "role", "title", "tabindex", "contenteditable")):
+                    tag["aria-hidden"] = "true"
+                    changes += 1
         elif matches_any(tag, policy["remove_selectors"]):
             tag.decompose()
             changes += 1
@@ -718,7 +869,13 @@ def clean_html(source, mode, config):
         counts["empty-elements"] = counts.get("empty-elements", 0) + count
     for node in list(soup.find_all(string=lambda value: isinstance(value, Doctype))):
         node.replace_with(StableDoctype(str(node)))
-    return soup.decode(formatter=config["output_formatter"]), counts
+    # Emit numeric ZWSP deterministically through the serializer, not a regex
+    # over raw HTML. NBSP and ordinary authored text retain their semantics.
+    substitute = (EntitySubstitution.substitute_html if config["output_formatter"] == "html"
+                  else EntitySubstitution.substitute_xml)
+    def entities(text):
+        return substitute(text).replace("&ZeroWidthSpace;", "&#8203;").replace("\u200b", "&#8203;")
+    return soup.decode(formatter=HTMLFormatter(entity_substitution=entities)), counts
 
 
 class CleanHtml(sublime_plugin.TextCommand):

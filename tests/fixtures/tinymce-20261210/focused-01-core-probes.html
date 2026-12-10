@@ -1,0 +1,43 @@
+<h2>Focused GhostText test — core probes</h2>
+<p>Small GhostText diagnostic. Keep BEGIN/END labels unchanged.</p>
+<p>BEGIN CASE TP9001 | Empty classed span; no ID</p>
+<p>LEFT[<span class="gt-icon"></span>]RIGHT</p>
+<p>END CASE TP9001</p>
+<p>BEGIN CASE TP9002 | Empty classed span; unique ID</p>
+<p>LEFT[<span id="gt-empty" class="gt-icon"></span>]RIGHT</p>
+<p>END CASE TP9002</p>
+<p>BEGIN CASE TP9003 | Ordinary-space span; unique ID</p>
+<p>LEFT[<span id="gt-space" class="gt-icon"> </span>]RIGHT</p>
+<p>END CASE TP9003</p>
+<p>BEGIN CASE TP9004 | NBSP guard; class; no ID</p>
+<p>LEFT[<span class="gt-icon" aria-hidden="true">&nbsp;</span>]RIGHT</p>
+<p>END CASE TP9004</p>
+<p>BEGIN CASE TP9005 | ZWSP guard; class; no ID</p>
+<p>LEFT[<span class="gt-icon" aria-hidden="true">&#8203;</span>]RIGHT</p>
+<p>END CASE TP9005</p>
+<p>BEGIN CASE TP9006 | Empty Font Awesome i; no ID</p>
+<p>LEFT[<i class="fa fa-star" aria-hidden="true"></i>]RIGHT</p>
+<p>END CASE TP9006</p>
+<p>BEGIN CASE TP9007 | Empty layout div; no ID</p>
+<div class="clearfix"></div>
+<p>END CASE TP9007</p>
+<p>BEGIN CASE TP9008 | Empty layout div; unique ID</p>
+<div id="gt-empty-layout" class="clearfix"></div>
+<p>END CASE TP9008</p>
+<p>BEGIN CASE TP9009 | Nonstandard nolink element</p>
+<p><nolink>Autolinking test phrase</nolink></p>
+<p>END CASE TP9009</p>
+<p>BEGIN CASE TP9010 | Standard span with nolink class; comparison candidate</p>
+<p><span class="nolink">Autolinking test phrase</span></p>
+<p>END CASE TP9010</p>
+<p>BEGIN CASE TP9011 | Attribution span containing a paragraph; intentionally problematic nesting</p>
+<blockquote><p>Quotation.</p><footer><span class="small text-muted"><p>Attribution.</p></span></footer></blockquote>
+<p>END CASE TP9011</p>
+<p>BEGIN CASE TP9012 | Block attribution with paragraph; valid-nesting control</p>
+<blockquote><p>Quotation.</p><footer><div class="small text-muted"><p>Attribution.</p></div></footer></blockquote>
+<p>END CASE TP9012</p>
+<p>BEGIN CASE TP9013 | Plain text edit and literal-code control</p>
+<p>Bridge check: ROUND-ONE.</p><p>Before <strong>bold</strong> and <em>italic</em> after.</p><pre><code>&lt;span class="fa fa-star"&gt;&lt;/span&gt;
+  keep these two spaces
+</code></pre>
+<p>END CASE TP9013</p>

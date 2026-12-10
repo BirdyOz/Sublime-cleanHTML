@@ -208,27 +208,61 @@ Python callbacks, or arbitrary executable code is accepted in settings.
 
 ## Empty elements and TinyMCE
 
-`empty_elements` requires:
+The policy is owned by `empty_elements`, not hardcoded class lists in Python:
 
-- `protect_selectors`: initially `div`, `span`, and `i`.
-- `remove_selectors`: known empty paragraphs/list/emphasis/headings to remove.
-- `preserve_nbsp_in_attributed_tags`: keep existing padding in otherwise-empty
-  attributed tags after editor attributes have been removed.
-- `preserve_attributes`: attribute-name patterns whose empty destinations/ARIA
-  semantics must remain; saved policy includes IDs/names/ARIA/roles.
-- `padding`: nonempty text; saved value is NBSP (`\u00a0`).
+- `protect_selectors`: preserve otherwise empty div/span/i elements.
+- `remove_selectors`: delete truly empty disposable elements (unless protected).
+- `preserve_attributes`: preserve fragment targets/accessibility semantics.
+- `padding`: the fallback guard for new protected elements; saved as `"\u200b"`.
+- `guard_characters`: recognize guard-only content (NBSP and ZWSP). Real text or
+  child elements prevent guard normalization.
+- `preserve_existing_guards`: guards with meaningful existing protection that
+  must not be deleted, including NBSP blanks and ZWSP-only paragraphs.
+- `preserve_nbsp_in_attributed_tags`: retain attributed legacy padding; the
+  broader saved preserve_existing_guards policy also keeps ambiguous blanks.
+- `guards`: ordered context rules; the first matching selector wins. Each has
+  `selector`, `padding`, optional `styles` and optional `decorative`.
 
-Protected empty non-void elements receive padding. Images and other void tags
-are never padded. Real child elements prevent an element from being treated as
-empty. Protected text/structural contexts are left untouched. A tag containing
-only removed `data-mce-*` attributes does not become a permanent placeholder
-unless it matches another protection policy.
+To add an unambiguous CSS-generated icon context, add its selector to the icon
+rule, or insert a specific rule before broader ones:
 
-To protect only icon classes, change `protect_selectors` to e.g.
-`["span.component__icon", "i.fa", "div.clearfix"]`. To stop preserving empty
-fragment/ARIA targets as well, change `preserve_attributes` deliberately.
-Finally verify saved content through Moodle TinyMCE: CleanHTML's preservation
-is not proof of every editor configuration's behavior.
+```json
+{"selector": "span.my-icon", "padding": "\u200b", "decorative": true}
+```
+
+In the actual settings, use the JSON escape `"\u200b"` (one backslash in the
+file), not literal entity text. BeautifulSoup decodes input entities; the
+serializer emits the character as `&#8203;` for stable source output.
+`&#8203;`, `&ZeroWidthSpace;` and decoded U+200B therefore share one representation.
+Do not use an HTML entity string as padding: that would become escaped text.
+
+Matching guard-only icons, stacked layers, carousel icon spans and flex
+placeholders are normalized to one ZWSP, repairing legacy NBSP guard content.
+Known structural spacer divs get ZWSP plus merged `font-size: 0` and
+`line-height: 0`; unrelated styles, classes, IDs and data attributes survive.
+Conflicting declarations are updated, preserving !important precedence;
+malformed CSS is left unchanged for manual review. Divs with an unknown class
+or an existing style alone are not automatically identified as spacers.
+Use `spacer`, `clearfix`, `container-fluid` or `data-cleanhtml-spacer` when
+that context is intentional. A plain div without class/style is structural.
+
+Blank table cells use NBSP. Authored NBSP in prose and ambiguous visible blanks
+are preserved: the global `ordinary-nbsp` substitution is disabled. Real text
+is never rewritten as a guard, even if its element has an icon class.
+Generic new protected elements use the fallback ZWSP but do not receive spacer
+styles or decorative attributes without a matching context rule.
+
+`decorative: true` adds aria-hidden only to unlabeled i/span/div elements, never
+native controls. Existing aria-hidden values, labels, roles, titles, focusability
+and editable markers are preserved. Pre/code/raw-text and editable contexts
+are excluded from guard insertion and repair. Elements containing child tags
+(including a populated icon stack) do not receive an extra parent guard.
+
+The cleaner treats guard-only text as eligible for context repair but protects
+it from removal/unwrapping. Guard finalization runs before structural unwrapping
+and after all rules. Repeated cleanup must not duplicate guards or declarations.
+See [empty-element-guards.md](empty-element-guards.md) and the manual test plan
+for the remaining Moodle/editor/rendered-layout verification boundary.
 
 ## Table fields
 
@@ -306,3 +340,17 @@ window.run_command("edit_settings", {"base_file": "${packages}/HTML/HTML.sublime
 The bundled HTML file mainly describes completions. Preferences → Settings
 shows the broader editor options with comments; applicable values can also be
 set in a syntax-specific file. HTMLPrettify's layout options remain separate.
+
+## Saved editor values and child guards — 2026-12-10
+
+The `attributes` action accepts `restore`, a mapping of saved attribute names to
+output attribute names. Restoration runs before removal in that rule. Saved
+values overwrite an existing live value, including zero and negative tabindex,
+matching TinyMCE serialization. The saved policy maps only `data-mce-tabindex`
+to `tabindex`; other editor attributes are removed, never blindly renamed.
+
+A context guard may set `child: true`. Its padding, styles and decorative ARIA
+are applied to a new span inside an empty layout element. The parent retains
+its original styles and ARIA, so later meaningful content is not hidden.
+Existing authored hidden/zero-size parent styles are not automatically removed:
+there is no provenance to distinguish intentional author CSS from old output.

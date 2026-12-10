@@ -120,6 +120,99 @@ def config_for_case(case):
 
 
 class CleanHtmlTests(unittest.TestCase):
+    def test_saved_tabindex_and_housekeeping(self):
+        for value in ('0', '-1', '-5', '4'):
+            for live in ('', ' tabindex="-1"', ' tabindex="3"'):
+                source = '<div role="tabpanel" data-mce-tabindex="' + value + '"' + live + ' data-mce-style="old" data-mce-madeup="x">Feedback</div>'
+                output, _ = MODULE.clean_html(source, 'normal', read_settings())
+                tag = BeautifulSoup(output, 'html.parser').div
+                self.assertEqual(tag['tabindex'], value)
+                self.assertFalse(any(k.startswith('data-mce-') for k in tag.attrs))
+                self.assertEqual(tag['role'], 'tabpanel')
+                self.assertEqual(MODULE.clean_html(output, 'normal', read_settings())[0], output)
+        output, _ = MODULE.clean_html('<p tabindex="-2">Author</p>', 'normal', read_settings())
+        self.assertIn('tabindex="-2"', output)
+
+    def test_layout_remains_editable_after_guarding(self):
+        for attrs in ('', ' class="container-fluid"', ' class="clearfix"', ' class="spacer"'):
+            output, _ = MODULE.clean_html('<div' + attrs + '></div>', 'normal', read_settings())
+            soup = BeautifulSoup(output, 'html.parser')
+            self.assertNotIn('aria-hidden', soup.div.attrs)
+            self.assertNotIn('style', soup.div.attrs)
+            soup.div.append(BeautifulSoup('<p>New meaningful text <a href="#answer">Answer</a></p>', 'html.parser'))
+            edited, _ = MODULE.clean_html(str(soup), 'normal', read_settings())
+            result = BeautifulSoup(edited, 'html.parser')
+            self.assertEqual(result.p.get_text(), 'New meaningful text Answer')
+            self.assertFalse(result.p.find_parent(attrs={'aria-hidden': 'true'}))
+            self.assertEqual(MODULE.clean_html(edited, 'normal', read_settings())[0], edited)
+
+    def test_preserved_bridge_evidence(self):
+        folder = PROJECT_ROOT / 'tests/fixtures/tinymce-20261210'
+        import hashlib
+        for item in json.loads((folder / 'provenance.json').read_text()):
+            self.assertEqual(hashlib.sha256((folder / item['file']).read_bytes()).hexdigest(), item['sha256'])
+        original = BeautifulSoup((folder / '01-webui-before-bridge.html').read_text(), 'html.parser')
+        source = (folder / '02-sublime-connected.html').read_text()
+        output, _ = MODULE.clean_html(source, 'normal', read_settings())
+        cleaned = BeautifulSoup(output, 'html.parser')
+        self.assertEqual(len(cleaned.select('i')), 5)
+        self.assertEqual(len(cleaned.select('.fa-stack')), 1)
+        self.assertEqual(cleaned.get_text().count('\xa0'), 6)
+        self.assertEqual(len(cleaned.select('[role="tabpanel"][tabindex="0"]')), 3)
+        self.assertEqual(len(cleaned.select('[role="tab"]')), 3)
+        self.assertFalse(cleaned.select('.ghost-text-message, [data-mce-tabindex], [data-mce-style], [data-mce-href]'))
+        for tag in original.select('[id], i, .fa-stack'):
+            match = cleaned.find(id=tag['id']) if tag.has_attr('id') else cleaned.select('i, .fa-stack')[original.select('i, .fa-stack').index(tag)]
+            self.assertIsNotNone(match)
+            for key, value in tag.attrs.items():
+                self.assertEqual(match.get(key), value, (key, tag))
+        for tag in cleaned.select('[href^="#"]'):
+            self.assertIsNotNone(cleaned.find(id=tag['href'][1:]))
+        self.assertEqual(MODULE.clean_html(output, 'normal', read_settings())[0], output)
+        literal = '<pre><code>&lt;div data-mce-tabindex="0"&gt;\n  keep  whitespace\n\tend</code></pre>'
+        actual, _ = MODULE.clean_html(literal, 'normal', read_settings())
+        self.assertEqual(BeautifulSoup(actual, 'html.parser').pre.get_text(), BeautifulSoup(literal, 'html.parser').pre.get_text())
+
+    def test_guard_entities_and_spacer_style_idempotence(self):
+        config = read_settings()
+        for value in ('', '&nbsp;', '&#8203;', '&ZeroWidthSpace;', '\u200b'):
+            with self.subTest(value=value):
+                source = '<i class="fa">' + value + '</i>'
+                output, _ = MODULE.clean_html(source, 'normal', config)
+                self.assertIn('&#8203;', output)
+                self.assertNotIn('&nbsp;', output)
+                self.assertNotIn('&ZeroWidthSpace;', output)
+                self.assertEqual(MODULE.clean_html(output, 'normal', config)[0], output)
+        source = '<div class="spacer" style="font-size: 12px !important; line-height: 2; color: red;"></div>'
+        output, _ = MODULE.clean_html(source, 'normal', config)
+        self.assertEqual(MODULE.clean_html(output, 'normal', config)[0], output)
+        tag = BeautifulSoup(output, 'html.parser').div
+        self.assertEqual(tag.get_text(), '\u200b')
+        self.assertEqual(tag['style'], 'font-size: 12px !important; line-height: 2; color: red;')
+        self.assertNotIn('aria-hidden', tag.attrs)
+        self.assertEqual(tag.span['style'], 'font-size: 0; line-height: 0;')
+        self.assertEqual(tag.span['aria-hidden'], 'true')
+
+    def test_guards_are_settings_driven_and_invalid_policy_is_rejected(self):
+        config = read_settings()
+        config['empty_elements']['guards'].insert(0, {
+            'selector': 'span.custom-icon', 'padding': '\u200b', 'decorative': True})
+        output, _ = MODULE.clean_html('<span class="custom-icon">&nbsp;</span>', 'normal', config)
+        self.assertIn('&#8203;', output)
+        for update in ({'padding': 'x'}, {'selector': '['}, {'decorative': 'true'}, {'styles': []}):
+            bad = deepcopy(config)
+            bad['empty_elements']['guards'][0].update(update)
+            with self.subTest(update=update), self.assertRaises(MODULE.ConfigurationError):
+                MODULE.clean_html('<p>Unchanged</p>', 'normal', bad)
+
+    def test_ambiguous_malformed_spacer_css_is_not_rewritten(self):
+        config = read_settings()
+        style = 'background: url("unfinished); color: red;'
+        tag = BeautifulSoup('<div class="spacer"></div>', 'html.parser').div
+        tag['style'] = style
+        self.assertEqual(MODULE.merge_guard_styles(tag, {'font-size': '0', 'line-height': '0'}), 0)
+        self.assertEqual(tag['style'], style)
+
     def test_grouped_settings_expand_and_preserve_input(self):
         config = read_raw_settings()
         original = deepcopy(config)
@@ -186,7 +279,7 @@ class CleanHtmlTests(unittest.TestCase):
                 self.assertEqual(command.view.commands, [])
                 soup = BeautifulSoup(command.view.value, 'html.parser')
                 for name in ('div', 'span', 'i'):
-                    self.assertEqual(soup.find(name).get_text(), '\xa0')
+                    self.assertEqual(soup.find(name).get_text(), '\u200b')
                 self.assertNotIn('data-mce-style', soup.p.attrs)
                 command.run(None, type=mode, no_prettify=True)
                 self.assertEqual(command.view.replacements, 1, 'unchanged content was replaced again')
@@ -270,6 +363,8 @@ class CleanHtmlTests(unittest.TestCase):
         config = read_settings()
         config['empty_elements']['protect_selectors'] = []
         config['empty_elements']['preserve_nbsp_in_attributed_tags'] = False
+        config['empty_elements']['preserve_existing_guards'] = []
+        config['empty_elements']['guards'] = []
         output, _ = MODULE.clean_html('<strong class="x">&nbsp;</strong><span></span>', 'normal', config)
         self.assertEqual(canonical_html(output), '<span></span>')
 

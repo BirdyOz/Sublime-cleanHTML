@@ -1,0 +1,12 @@
+{
+  "moodle": "5.3 (Build 20261005)",
+  "tinymce": "8.9.0 (Help Version dialog)",
+  "theme": "Boost Union (body class; release unverified)",
+  "role": "Admin User",
+  "field": "Book chapter Content",
+  "url": "https://moodle53:8890/mod/book/view.php?id=315&chapterid=400",
+  "bundle_source": "/Users/gbird/Sites/Moodle53/public/lib/editor/tiny/js/tinymce/tinymce.js",
+  "bundle_sha256": "94e291752ee8111555dea421d10bebbf7fb803e9634dd79949b63702361d09f4",
+  "sublime_build": "4214",
+  "embedded_python": "3.14.6"
+}

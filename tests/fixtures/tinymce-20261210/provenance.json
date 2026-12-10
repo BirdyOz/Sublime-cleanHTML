@@ -1,0 +1,47 @@
+[
+  {
+    "file": "01-webui-before-bridge.html",
+    "source": "/Users/gbird/.codex/attachments/4ad30241-bbe6-40b9-b3b7-5812629afc03/Pasted text.txt",
+    "sha256": "70044364a94c1897c869786c09a08da87b3f46f0ebabb55dd10f400c294db0c0"
+  },
+  {
+    "file": "02-sublime-connected.html",
+    "source": "/Users/gbird/.codex/attachments/8f61a689-4cd4-4d30-9fc1-43e83badd907/Pasted text.txt",
+    "sha256": "2435e138c23bae6fa0b78c4ebbb30b92a57cbec00039dd5b8f66ed249b973948"
+  },
+  {
+    "file": "03-sublime-old-clean.html",
+    "source": "/Users/gbird/.codex/attachments/db2a7335-c533-41e3-9c49-46efcae41d8f/Pasted text.txt",
+    "sha256": "745deb968b2d0c4f5beba2627cdf06c5b4a50662f85057ba64805c54d21840c9"
+  },
+  {
+    "file": "04-webui-reopened.html",
+    "source": "/Users/gbird/.codex/attachments/b07f920e-68ef-4b2a-8b69-f57bb376f897/Pasted text.txt",
+    "sha256": "4df6eb3873f992d9c422be45262d51a760c45d562b329f0be31362d0432273a4"
+  },
+  {
+    "file": "focused-01-core-probes.html",
+    "source": "/Users/gbird/Sites/diagnostics/tinymce-ghosttext-focused-20261210/01-core-probes.html",
+    "sha256": "d5d1d0cc1402420a13d14f33bac9112edf2b33c80e13e4d65f6236b9b4dfb756"
+  },
+  {
+    "file": "focused-02-original-quiz.html",
+    "source": "/Users/gbird/Sites/diagnostics/tinymce-ghosttext-focused-20261210/02-original-quiz.html",
+    "sha256": "d2b49583c247b52b3f12fbd62a129cbc97a89814bb8dc869f60eea06cdab1fc7"
+  },
+  {
+    "file": "focused-compare.py",
+    "source": "/Users/gbird/Sites/diagnostics/tinymce-ghosttext-focused-20261210/compare.py",
+    "sha256": "f69b53c6c80f532013819e0c8697f684451c94c9588b17f13683031c9d1dcd34"
+  },
+  {
+    "file": "focused-manifest.json",
+    "source": "/Users/gbird/Sites/diagnostics/tinymce-ghosttext-focused-20261210/manifest.json",
+    "sha256": "259911a1805c2ab721260cfdb719b2bd61549cf227756b4030848a3717aadc3c"
+  },
+  {
+    "file": "focused-README.md",
+    "source": "/Users/gbird/Sites/diagnostics/tinymce-ghosttext-focused-20261210/README.md",
+    "sha256": "a9b835b9f527e10005de394ffabfc6de2cbc139426a35db0b6108fa56a9da1bd"
+  }
+]

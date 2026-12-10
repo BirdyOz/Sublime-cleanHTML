@@ -1,0 +1,86 @@
+{
+  "core_cases": 13,
+  "core_bytes": 2225,
+  "quiz_cases": 1,
+  "quiz_bytes": 5222,
+  "quiz_body_sha256": "f6d99495d5b9e05e16f8af86a9497f71915d8a7aa3c15f49752e582147502b80",
+  "quiz_source_case": "TP0832",
+  "quiz_render_source_hashes": {
+    "/Users/gbird/Library/Application Support/Sublime Text/Packages/MD-to-HTML/MD-to-HTML.py": "32e532c11a195d4d70461497d322bc597ad4c3c0097048de019c7125b80efab9",
+    "/Users/gbird/Library/Application Support/Sublime Text/Packages/MD-to-HTML/MD-to-HTML.sublime-settings": "7d9ce84ff32e4bc0c70592ca9cc918fb535d226da1165f7702d87c0e062d293e",
+    "/Users/gbird/Library/Application Support/Sublime Text/Packages/MD-to-HTML/tests/test_md_to_html.py": "9336675ffaae1e26cca3488e51bc47df47261243cc148b3786f6156a9698514a",
+    "/Users/gbird/Dropbox/Projects/ACBC/ACBC.sublime-project": "1cc6a59fef13e826b022c0de1d8375350b397f49d977c449dc351c07e5270724"
+  },
+  "cases": [
+    {
+      "id": "TP9001",
+      "label": "Empty classed span; no ID",
+      "html": "<p>LEFT[<span class=\"gt-icon\"></span>]RIGHT</p>"
+    },
+    {
+      "id": "TP9002",
+      "label": "Empty classed span; unique ID",
+      "html": "<p>LEFT[<span id=\"gt-empty\" class=\"gt-icon\"></span>]RIGHT</p>"
+    },
+    {
+      "id": "TP9003",
+      "label": "Ordinary-space span; unique ID",
+      "html": "<p>LEFT[<span id=\"gt-space\" class=\"gt-icon\"> </span>]RIGHT</p>"
+    },
+    {
+      "id": "TP9004",
+      "label": "NBSP guard; class; no ID",
+      "html": "<p>LEFT[<span class=\"gt-icon\" aria-hidden=\"true\">&nbsp;</span>]RIGHT</p>"
+    },
+    {
+      "id": "TP9005",
+      "label": "ZWSP guard; class; no ID",
+      "html": "<p>LEFT[<span class=\"gt-icon\" aria-hidden=\"true\">&#8203;</span>]RIGHT</p>"
+    },
+    {
+      "id": "TP9006",
+      "label": "Empty Font Awesome i; no ID",
+      "html": "<p>LEFT[<i class=\"fa fa-star\" aria-hidden=\"true\"></i>]RIGHT</p>"
+    },
+    {
+      "id": "TP9007",
+      "label": "Empty layout div; no ID",
+      "html": "<div class=\"clearfix\"></div>"
+    },
+    {
+      "id": "TP9008",
+      "label": "Empty layout div; unique ID",
+      "html": "<div id=\"gt-empty-layout\" class=\"clearfix\"></div>"
+    },
+    {
+      "id": "TP9009",
+      "label": "Nonstandard nolink element",
+      "html": "<p><nolink>Autolinking test phrase</nolink></p>"
+    },
+    {
+      "id": "TP9010",
+      "label": "Standard span with nolink class; comparison candidate",
+      "html": "<p><span class=\"nolink\">Autolinking test phrase</span></p>"
+    },
+    {
+      "id": "TP9011",
+      "label": "Attribution span containing a paragraph; intentionally problematic nesting",
+      "html": "<blockquote><p>Quotation.</p><footer><span class=\"small text-muted\"><p>Attribution.</p></span></footer></blockquote>"
+    },
+    {
+      "id": "TP9012",
+      "label": "Block attribution with paragraph; valid-nesting control",
+      "html": "<blockquote><p>Quotation.</p><footer><div class=\"small text-muted\"><p>Attribution.</p></div></footer></blockquote>"
+    },
+    {
+      "id": "TP9013",
+      "label": "Plain text edit and literal-code control",
+      "html": "<p>Bridge check: ROUND-ONE.</p><p>Before <strong>bold</strong> and <em>italic</em> after.</p><pre><code>&lt;span class=\"fa fa-star\"&gt;&lt;/span&gt;\n  keep these two spaces\n</code></pre>"
+    },
+    {
+      "id": "TP9101",
+      "label": "Original Interactive-Question",
+      "html": "\n\n<!-- Start of Interactive-Question, 10/12/26 12:00:00, key = 1XBu4Hd3xD -->\n\n <div class=\"card mx-0 mb-4 mt-5 p-1 border-info shadow-sm\"> <div class=\"text-info text-center mb-3\" style=\"margin-top: calc(-1.5rem - 0.25rem - 1px); position: relative; z-index: 1; line-height: 0;\"> <span aria-hidden=\"true\" class=\"fa-stack\" style=\"display: inline-block; position: relative; width: 3rem; height: 3rem; line-height: 3rem; font-size: 1.5rem; vertical-align: middle;\"><span style=\"font-size: 0; line-height: 0;\"> </span><i aria-hidden=\"true\" class=\"fa fa-circle fa-stack-2x\" style=\"position: absolute; left: 0; top: 0; width: 100%; text-align: center; line-height: inherit;\"><span style=\"font-size: 0; line-height: 0;\"> </span></i> <i aria-hidden=\"true\" class=\"fa fa-question fa-stack-1x fa-inverse\" style=\"position: absolute; left: 0; top: 0; width: 100%; text-align: center; line-height: inherit; color: #ffffff;\"><span style=\"font-size: 0; line-height: 0;\"> </span></i> </span> </div><div class=\"card-body\"> <h4 class=\"card-title text-info gb-bs-header\"> Which action preserves evidence? </h4> <p>Choose one answer and inspect its feedback.</p> <ul aria-label=\"Choose an answer\" aria-orientation=\"vertical\" class=\"nav nav-pills flex-column mb-4 w-100\" id=\"question-1XBu4Hd3xD\" role=\"tablist\"><li class=\"nav-item mb-2 w-100\"><a aria-controls=\"question-2-1XBu4Hd3xD\" aria-selected=\"false\" class=\"btn btn-info d-block w-100 text-left text-start p-3\" data-bs-toggle=\"pill\" data-toggle=\"pill\" href=\"#question-2-1XBu4Hd3xD\" id=\"question-2-1XBu4Hd3xD-tab\" role=\"tab\" style=\"white-space: normal; overflow-wrap: anywhere; line-height: 1.5;\"><nolink>Delete the originals</nolink></a></li><li class=\"nav-item mb-2 w-100\"><a aria-controls=\"question-3-1XBu4Hd3xD\" aria-selected=\"false\" class=\"btn btn-info d-block w-100 text-left text-start p-3\" data-bs-toggle=\"pill\" data-toggle=\"pill\" href=\"#question-3-1XBu4Hd3xD\" id=\"question-3-1XBu4Hd3xD-tab\" role=\"tab\" style=\"white-space: normal; overflow-wrap: anywhere; line-height: 1.5;\"><nolink>Keep the originals and record the change</nolink></a></li><li class=\"nav-item mb-2 w-100\"><a aria-controls=\"question-4-1XBu4Hd3xD\" aria-selected=\"false\" class=\"btn btn-info d-block w-100 text-left text-start p-3\" data-bs-toggle=\"pill\" data-toggle=\"pill\" href=\"#question-4-1XBu4Hd3xD\" id=\"question-4-1XBu4Hd3xD-tab\" role=\"tab\" style=\"white-space: normal; overflow-wrap: anywhere; line-height: 1.5;\"><nolink>Replace the only source</nolink></a></li> </ul> <div class=\"tab-content\">\n\n<!-- Start of question (2 of 4) -->\n\n <div aria-labelledby=\"question-2-1XBu4Hd3xD-tab\" class=\"tab-pane card fade border-danger\" id=\"question-2-1XBu4Hd3xD\" role=\"tabpanel\" tabindex=\"0\"> <div class=\"card-body\"> <h4 class=\"gb-bs-header text-danger\"> <i aria-hidden=\"true\" class=\"fa fa-2x fa-times mr-2 me-2\" style=\"flex: 0 0 auto; position: relative; width: 1em; text-align: center;\"><span style=\"font-size: 0; line-height: 0;\"> </span></i>  <nolink>Delete the originals</nolink> </h4> <div class=\"gb-bs-content clearfix\"> <p>Incorrect. Keep the original evidence.</p> </div> </div> <div class=\"card-footer\"> <div class=\"container-fluid small text-danger\">Have another attempt</div> </div> </div> \n\n<!-- End of question (2 of 4) -->\n\n\n\n<!-- Start of question (3 of 4) -->\n\n <div aria-labelledby=\"question-3-1XBu4Hd3xD-tab\" class=\"tab-pane card fade border-success\" id=\"question-3-1XBu4Hd3xD\" role=\"tabpanel\" tabindex=\"0\"> <div class=\"card-body\"> <h4 class=\"gb-bs-header text-success\"> <i aria-hidden=\"true\" class=\"fa fa-2x fa-check mr-2 me-2\" style=\"flex: 0 0 auto; position: relative; width: 1em; text-align: center;\"><span style=\"font-size: 0; line-height: 0;\"> </span></i>  <nolink>Keep the originals and record the change</nolink> </h4> <div class=\"gb-bs-content clearfix\"> <p>Correct. The baseline remains available.</p> </div> </div> <div class=\"card-footer\"> <div class=\"container-fluid small text-success\">Well done. Continue on</div> </div> </div> \n\n<!-- End of question (3 of 4) -->\n\n\n\n<!-- Start of question (4 of 4) -->\n\n <div aria-labelledby=\"question-4-1XBu4Hd3xD-tab\" class=\"tab-pane card fade border-danger\" id=\"question-4-1XBu4Hd3xD\" role=\"tabpanel\" tabindex=\"0\"> <div class=\"card-body\"> <h4 class=\"gb-bs-header text-danger\"> <i aria-hidden=\"true\" class=\"fa fa-2x fa-times mr-2 me-2\" style=\"flex: 0 0 auto; position: relative; width: 1em; text-align: center;\"><span style=\"font-size: 0; line-height: 0;\"> </span></i>  <nolink>Replace the only source</nolink> </h4> <div class=\"gb-bs-content clearfix\"> <p>Incorrect. Preserve recovery evidence.</p> </div> </div> <div class=\"card-footer\"> <div class=\"container-fluid small text-danger\">Have another attempt</div> </div> </div> \n\n<!-- End of question (4 of 4) -->\n\n </div> </div> <div class=\"card-footer\"> <div class=\"container-fluid small text-muted\">This question is for self-test only. Scores are not saved.</div> </div> </div> \n\n<!-- End of Interactive-Question, 10/12/26 12:00:00, key = 1XBu4Hd3xD -->\n\n"
+    }
+  ]
+}

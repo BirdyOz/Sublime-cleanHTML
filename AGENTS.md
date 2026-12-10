@@ -19,7 +19,7 @@ treat it as an instruction to:
 Read only for orientation during priming; do not edit or run the cleaner:
 
 1. `README.md` for scope, supported modes, commands, and package dependencies.
-2. `CleanHTML.sublime-settings` for active cleanup policy and `settings-reference.md` for the rule schema. Retired transformations are archived in `legacy-mp-transformations.md`.
+2. `CleanHTML.sublime-settings` for active cleanup policy and `settings-reference.md` for the rule schema. Retired transformations are archived in `legacy-mp-transformations.md`; `empty-element-guards.md` records the current guard audit and decision.
 3. `GB-clean-HTML.py` for implementation details relevant to the next task.
 4. `GB-clean-HTML.sublime-commands`, `Default (OSX).sublime-keymap`, and `BirdyOzMenu.sublime-settings` for the exposed Sublime command, keyboard, and shared-menu surfaces.
 5. `tests/`, `testplan.md`, and `testbed.html` when behavior or verification is
@@ -52,6 +52,7 @@ Keep CleanHTML's exact regexes, selectors, modes, settings, commands, fixtures, 
 
 - CleanHTML is a Sublime Text command for rewriting whole strict-HTML documents, especially editor-generated Moodle content. Use CleanMD, not this package, for mixed Markdown with embedded HTML.
 - Supported modes are `normal`, `deep`, `canvas`, and `table`; the first configured mode (`normal`) is the default. MP modes are retired and documented in `legacy-mp-transformations.md`.
+- Empty guards use zero-width space for new protected elements and known icons/controls. Structural layout divs scope zero font-size/line-height and decorative ARIA to a child guard; blank table cells and authored NBSP retain visible blanks. See `empty-element-guards.md`.
 - Current saved settings enable external-link normalization, nested-paragraph repair, and HTMLPrettify after cleanup. Audio hoisting is disabled. Settings-driven unwrap and removal selectors are part of runtime behaviour.
 - The `normal, no prettify` command is the preferred way to inspect structural cleanup before formatting.
 - The cleaner operates across the whole document. Use a working copy for tests and preserve the existing command palette, shared BirdyOz menu, and keyboard-first workflow unless a task explicitly changes them.
@@ -80,22 +81,21 @@ Keep CleanHTML's exact regexes, selectors, modes, settings, commands, fixtures, 
 
 ## Current Verification Record
 
-Reviewed 2026-09-30 after the settings-driven refactor:
+Reviewed 2026-10-01 after context-sensitive empty-element guards:
 
-- 15 headless test methods pass, including 69 shared cleanup/preservation fixtures, grouped-settings validation and repeated-run checks.
-- Prior to the subsequent paragraph/comment and grouping updates, native Sublime execution passed 66 checks: all shared fixtures, invalid-settings atomicity, repeated cleanup of the working testbed in all four modes, and table cleanup followed by HTMLPrettify.
-- Native table verification confirms plain-text `th` becomes `h3`, formatted cell HTML survives, empty placeholders survive, and PRE whitespace survives.
+- 18 headless test methods pass, including 91 shared fixtures, grouped/guard settings validation, preservation and repeated-run checks.
+- Native Sublime passes 97 checks: 91 fixtures through the actual command twice, invalid-settings atomicity, scratch-testbed repeats in all four modes, and table cleanup followed by HTMLPrettify.
+- Native formatting preserves numeric ZWSP guards, spacer CSS, authored NBSP, table inner HTML and PRE text. The earlier pending grouping check is now covered.
 
-The grouped settings use explicit group order and ordered entry lists because
-Sublime alphabetizes object keys. Group expansion was checked against the prior
-flat policy: effective order and values are identical. A native rerun of the
-latest grouping was interrupted by active editor interaction and remains pending.
+Grouped settings use explicit group order and ordered entry lists because
+Sublime alphabetizes object keys. The shared PyBuild gate owns the headless
+suite and four syntax targets, with no skipped/informational smoke suites.
 
-The shared PyBuild gate owns the headless suite and declared syntax checks.
-These checks do not certify a Moodle TinyMCE save/reopen roundtrip, every
-keyboard/menu entry point, or undo behavior. Follow `testplan.md` for those
-manual checks. Optional audio tests enable the disabled `audio-hoisting` rule
-without changing the saved default.
+These checks do not certify a Moodle TinyMCE save/reopen roundtrip, rendered
+icon widths/stack alignment and spacer height, live carousel interaction,
+assistive-technology output, every keyboard/menu entry point, or Undo. Follow
+`testplan.md` and `empty-element-guards.md` for manual checks. Optional audio
+fixtures enable the disabled `audio-hoisting` rule in memory only.
 
 ## Expected Priming Confirmation
 

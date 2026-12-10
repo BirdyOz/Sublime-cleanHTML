@@ -1,0 +1,11 @@
+{
+  "sublime_build": "4214",
+  "python": "3.14.6",
+  "fixture_commands_twice": 85,
+  "bridge_quiz": true,
+  "native_renderer": [
+    "Quote-Fancy-Box",
+    "Quote-Fancy-Box-LargeText",
+    "Interactive-Question"
+  ]
+}

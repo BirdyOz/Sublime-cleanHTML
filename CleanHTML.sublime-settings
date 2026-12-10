@@ -8,7 +8,7 @@
     // "html" emits NBSP as &nbsp;; "minimal" uses less entity escaping.
     "output_formatter": "html",
     // Leave text, whitespace and structural wrappers inside these elements alone.
-    "text_exclude_selectors": ["pre", "code", "script", "style", "textarea"],
+    "text_exclude_selectors": ["pre", "code", "script", "style", "textarea", "[contenteditable]:not([contenteditable=\"false\"])"],
 
     // Empty tags: protect = retain and pad; remove = delete if empty and unprotected.
     "empty_elements": {
@@ -18,8 +18,24 @@
         "preserve_nbsp_in_attributed_tags": true,
         // Keep empty targets/accessibility elements with these attributes. * is a wildcard.
         "preserve_attributes": ["id", "name", "aria-*", "role"],
-        // Unicode NBSP (same character as &nbsp;), written visibly as an escape.
-        "padding": "\u00a0"
+        // New empty protected elements use a width-free guard (serialized as &#8203;).
+        "padding": "\u200b",
+        // Only guard-only content counts as repairable; never strip these from real text.
+        "guard_characters": ["\u00a0", "\u200b"],
+        // Preserve authored blanks and existing guards even in otherwise disposable tags.
+        "preserve_existing_guards": ["\u00a0", "\u200b"],
+        // FIRST matching context wins. Add specific contexts before broad ones.
+        // Only these unambiguous contexts repair old NBSP guard-only content.
+        "guards": [
+            // Font Awesome/CSS-generated icons, stacked layers, carousel icons and flex placeholders.
+            // Existing labels, roles, aria-hidden and accessible text are always preserved.
+            {"selector": ".fa, .fas, .far, .fab, .fal, .fad, .fat, .fa-solid, .fa-regular, .fa-brands, .fa-stack, .fa-stack-1x, .fa-stack-2x, .icon, .icon-stack, .component__icon, .placeholder, .carousel-control-prev-icon, .carousel-control-next-icon, span.flex-fill, span.flex-grow-1", "padding": "\u200b", "decorative": true},
+            // Empty layout divs: suppress only a child guard, never the editable parent.
+            // Explicit class/data selectors disambiguate styled spacers from unknown components.
+            {"selector": "div.spacer, div.clearfix, div.container-fluid, div[data-cleanhtml-spacer], div:not([class]):not([style])", "padding": "\u200b", "styles": {"font-size": "0", "line-height": "0"}, "decorative": true, "child": true},
+            // Blank table cells deliberately retain a visible non-collapsing blank.
+            {"selector": "td, th", "padding": "\u00a0"}
+        ]
     },
 
     // HOW TO EDIT / EXTEND THE GROUPS
@@ -88,7 +104,7 @@
                 "defaults": {"selector": "*"},
                 "entries": [
                     // Remove attribute names matching these wildcards. Add names/patterns to remove here.
-                    {"editor-attributes": {"remove": ["data-mce-*"]}},
+                    {"editor-attributes": {"restore": {"data-mce-tabindex": "tabindex"}, "remove": ["data-mce-*"]}},
                     // Remove generated IDs beginning yui.
                     {"yui-ids": {"selector": "[id^=\"yui\"]", "remove": ["id"]}},
                     // Remove redundant left-to-right direction.
@@ -245,8 +261,8 @@
                     {"list-marker": {"selector": "li", "scope": "leading", "pattern": "^\\s*(?:[\\#*•·-]+\\s+|\\d+\\.\\s+)", "replacement": ""}},
                     // Deep/table only: replace the literal optional marker with a space.
                     {"optional-marker": [" [OPTIONAL] ", " ", {"modes": ["deep", "table"]}]},
-                    // Literal substitution: ordinary NBSP becomes space; protected placeholders survive.
-                    {"ordinary-nbsp": ["\u00a0", " ", {"skip_placeholders": true}]}
+                    // Disabled: authored NBSP must survive in prose. Context guards repair only identified empty elements.
+                    {"ordinary-nbsp": ["\u00a0", " ", {"skip_placeholders": true, "enabled": false}]}
                 ]
             },
 

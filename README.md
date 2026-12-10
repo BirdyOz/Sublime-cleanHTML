@@ -26,7 +26,8 @@ failing key/rule in the Sublime console/status message.
 
 The saved rules:
 
-- Remove `data-mce-*`, YUI IDs, known overlays and ReadSpeaker artifacts.
+- Restore saved `data-mce-tabindex` to `tabindex` (saved value wins a conflict),
+  then remove `data-mce-*`, YUI IDs, known overlays and ReadSpeaker artifacts.
 - Remove exact redundant class tokens, attributes and style declarations,
   preserving unrelated styles/classes and meaningful empty image `alt`.
 - Normalize absolute HTTP(S) links with target/rel while preserving existing
@@ -36,9 +37,11 @@ The saved rules:
   and whitespace-sensitive content. Known bogus/trailing editor BRs are
   removed without consuming adjacent text. BR-only paragraphs are deleted;
   image-only paragraphs are unwrapped, retaining the images.
-- Add NBSP to empty `div`, `span`, and `i`, including elements emptied by
-  cleanup. Preserve meaningful empty targets/ARIA attributes and existing
-  attributed NBSP placeholders after editor attributes are removed.
+- Protect empty `div`, `span`, and `i` with context-appropriate guards.
+  Icons, carousel icons, flex placeholders and new generic protected elements
+  use zero-width space (`&#8203;`). Identified layout divs put zero font-size/line-height and decorative ARIA on
+  a child guard; the parent keeps its authored styles and accessibility. Blank table cells and authored NBSP remain visible.
+  Existing ambiguous blank content, labels and editable text are preserved.
 - Put structural `Start of…` / `End of…` comments on separate lines.
 - Apply remaining text regexes to scoped text nodes and timestamp regexes to
   image URL query terms; no cleanup regex scans the whole HTML document.
@@ -46,8 +49,10 @@ The saved rules:
 `pre`, `code`, `script`, `style`, and `textarea` are excluded from text cleanup,
 structural simplification and empty cleanup through configured selectors.
 Explicit removal rules still take precedence. HTML serialization can change
-quotes, entity spelling and attribute order; NBSP is emitted as `&nbsp;` with
-the saved HTML formatter.
+quotes, entity spelling and attribute order. The saved HTML formatter emits
+NBSP as `&nbsp;`; zero-width space is serialized as `&#8203;`. The old global
+NBSP-to-space substitution is disabled. See
+[empty-element-guards.md](empty-element-guards.md) for the audit and decision.
 
 The cleaner validates first, parses once, runs explicit removals before
 other rules, applies remaining rules in order, finalizes empty elements,
@@ -118,3 +123,8 @@ restores global modules and must not be used as a live Sublime test runner.
 [testplan.md](testplan.md) covers native commands, formatting and Moodle
 roundtrip checks. [testbed.html](testbed.html) is a mutable working fixture:
 use a scratch copy, and use the executable cases for pristine inputs.
+
+## TinyMCE preservation verification
+
+See [tinymce-preservation.md](tinymce-preservation.md) for the restoration policy,
+fixture provenance, native checks and Moodle roundtrip evidence.
